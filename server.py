@@ -183,7 +183,7 @@ async def app(scope, receive, send):
             host = request_headers.get(b"host", b"").decode("latin-1")
             proto = request_headers.get(b"x-forwarded-proto", b"")
             proto = proto.decode("latin-1").split(",")[0].strip() or (
-                "http" if host.startswith(("localhost", "127.0.0.1")) else "https"
+                "http" if host.lower().split(":", 1)[0] in ("localhost", "127.0.0.1") else "https"
             )
             if host:
                 url = f"{proto}://{host}/mcp"
