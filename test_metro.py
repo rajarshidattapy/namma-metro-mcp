@@ -136,3 +136,12 @@ def test_search_matches_inside_words():
     names = [s["name"] for s in m.search("nagar", 20)]
     assert "Indiranagar" in names and "Jayanagar" in names and "Deepanjali Nagar" in names
     assert m.search("", 5) == []
+
+
+def test_departures_after_last_train_roll_over_to_tomorrow():
+    late = datetime(2026, 12, 15, 23, 55, tzinfo=IST)
+    trains = m.departures("Indiranagar", late, limit=3)
+    assert len(trains) == 3
+    assert all("(+1 day)" in t["departs"] for t in trains)
+    assert all(t["in_minutes"] >= 0 for t in trains)
+    assert trains == sorted(trains, key=lambda t: t["in_minutes"])
