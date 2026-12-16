@@ -163,3 +163,10 @@ def test_root_page_uses_request_host():
     body = asyncio.run(get_root([(b"host", b"localhost:8000")]))
     assert "http://localhost:8000/mcp" in body
 
+def test_departures_after_last_train_roll_over_to_tomorrow():
+    late = datetime(2026, 12, 15, 23, 55, tzinfo=IST)
+    trains = m.departures("Indiranagar", late, limit=3)
+    assert len(trains) == 3
+    assert all("(+1 day)" in t["departs"] for t in trains)
+    assert all(t["in_minutes"] >= 0 for t in trains)
+    assert trains == sorted(trains, key=lambda t: t["in_minutes"])

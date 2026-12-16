@@ -347,8 +347,11 @@ class Metro:
             raise MetroError("'towards' must be a different station.")
         t = when.hour * 3600 + when.minute * 60 + when.second
         found = []
-        # Yesterday's timetable still matters just after midnight.
-        for day, shift in ((when.date() - timedelta(days=1), -86400), (when.date(), 0)):
+        # Yesterday's timetable still matters just after midnight; tomorrow's is
+        # used when today's trains have run out (rendered as "(+1 day)").
+        day0 = when.date()
+        days = [(day0 - timedelta(days=1), -86400), (day0, 0), (day0 + timedelta(days=1), 86400)]
+        for day, shift in days:
             for start, pi in self.services.get(self.service_for(day), []):
                 p = self.patterns[pi]
                 if (line and p["line"] != line) or code not in p["stops"]:
