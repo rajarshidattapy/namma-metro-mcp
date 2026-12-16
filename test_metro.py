@@ -138,6 +138,31 @@ def test_search_matches_inside_words():
     assert m.search("", 5) == []
 
 
+def test_root_page_uses_request_host():
+    import asyncio
+
+    from server import app
+
+    async def get_root(headers):
+        messages = []
+
+        async def receive():
+            return {"type": "http.request"}
+
+        async def send(message):
+            messages.append(message)
+
+        scope = {"type": "http", "method": "GET", "path": "/", "headers": headers}
+        await app(scope, receive, send)
+        return messages[-1]["body"].decode()
+
+    body = asyncio.run(get_root([(b"host", b"my-metro.example.com"),
+                                 (b"x-forwarded-proto", b"https")]))
+    assert "https://my-metro.example.com/mcp" in body
+    assert "nammametromcp.vercel.app" not in body
+    body = asyncio.run(get_root([(b"host", b"localhost:8000")]))
+    assert "http://localhost:8000/mcp" in body
+
 def test_departures_after_last_train_roll_over_to_tomorrow():
     late = datetime(2026, 12, 15, 23, 55, tzinfo=IST)
     trains = m.departures("Indiranagar", late, limit=3)

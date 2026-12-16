@@ -184,10 +184,20 @@ async def app(scope, receive, send):
             # The spec allows 405 here; clients carry on with POST.
             status, body = 405, b"Method Not Allowed\n"
         else:
-            status, body = 200, (
-                b"Namma Metro MCP server. Add https://nammametromcp.vercel.app/mcp as a "
-                b"custom connector in Claude or ChatGPT.\n"
+            request_headers = dict(scope["headers"])
+            host = request_headers.get(b"host", b"").decode("latin-1")
+            proto = request_headers.get(b"x-forwarded-proto", b"")
+            proto = proto.decode("latin-1").split(",")[0].strip() or (
+                "http" if host.lower().split(":", 1)[0] in ("localhost", "127.0.0.1") else "https"
             )
+            if host:
+                url = f"{proto}://{host}/mcp"
+            else:
+                url = "https://nammametromcp.vercel.app/mcp"
+            status, body = 200, (
+                f"Namma Metro MCP server. Add {url} as a "
+                "custom connector in Claude or ChatGPT.\n"
+            ).encode()
         headers = [(b"content-type", b"text/plain; charset=utf-8"), (b"allow", b"POST")]
         await send({"type": "http.response.start", "status": status, "headers": headers})
         await send({"type": "http.response.body", "body": b"" if scope["method"] == "HEAD" else body})
